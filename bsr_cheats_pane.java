@@ -25,7 +25,7 @@ final class CheatPane implements DrawerPane {
     private final Context ctx;
     private final ScrollView scroll;
     private static final String[] JUMP = { "OFF", "x1.5", "x2", "x3", "x4", "x5" }; // bsr-android-highjump3
-    private final DrawerOptionsRow onehit, basara, drive, highjump;
+    private final DrawerOptionsRow godmode, onehit, basara, drive, highjump, gold;
     private final TextView note;
 
     CheatPane(Context ctx) {
@@ -34,6 +34,8 @@ final class CheatPane implements DrawerPane {
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(dp(14), dp(10), dp(14), dp(16));
 
+        godmode = new DrawerOptionsRow(ctx, R.string.bsr_cheat_godmode, ON_OFF, 0, i -> save("godmode", i)); // bsr-android-cheats2
+        content.addView(godmode.view());
         onehit = new DrawerOptionsRow(ctx, R.string.bsr_cheat_onehit, ON_OFF, 0, i -> save("onehit", i));
         content.addView(onehit.view());
         basara = new DrawerOptionsRow(ctx, R.string.bsr_cheat_basara, MODES, 0, i -> save("basara", i));
@@ -42,6 +44,8 @@ final class CheatPane implements DrawerPane {
         content.addView(drive.view());
         highjump = new DrawerOptionsRow(ctx, R.string.bsr_cheat_highjump, JUMP, 0, i -> save("highjump", i));
         content.addView(highjump.view());
+        gold = new DrawerOptionsRow(ctx, R.string.bsr_cheat_gold, ON_OFF, 0, i -> save("gold", i));
+        content.addView(gold.view());
 
         note = new TextView(ctx);
         note.setTextSize(12);
@@ -74,15 +78,19 @@ final class CheatPane implements DrawerPane {
 
     @Override public View content() { return scroll; }
 
-    @Override public View firstFocusTarget() { return onehit.view(); }
+    @Override public View firstFocusTarget() { return godmode.view(); }
 
     @Override public void refresh() {
         Map<String, String> s = Gow3Settings.read(state());
+        godmode.setSelectedIndex(value(s, "godmode", 1));
+        gold.setSelectedIndex(value(s, "gold", 1));
         onehit.setSelectedIndex(value(s, "onehit", 1));
         basara.setSelectedIndex(value(s, "basara", 2));
         drive.setSelectedIndex(value(s, "drive", 2));
         highjump.setSelectedIndex(value(s, "highjump", 5));
         boolean live = new File(data(), "cheats.state.on").isFile();
+        godmode.setEnabled(live);
+        gold.setEnabled(live);
         onehit.setEnabled(live);
         basara.setEnabled(live);
         drive.setEnabled(live);

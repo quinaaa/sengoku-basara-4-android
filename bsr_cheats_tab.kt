@@ -8,6 +8,7 @@ package com.gow3.android.feature.mods
 //   (installed at every start, all off; dmc.ini bsr_cheats=0 leaves them out)
 //   gow3data/cheats.state       which are on: onehit=0|1, basara=0|1|2, drive=0|1|2 (1 Unlimited, 2 Trigger),
 //                               highjump=0..5 (x1.5, x2, x3, x4, x5; ours, bsr-android-highjump3);
+//                               godmode=0|1, gold=0|1 (ours after krixsan's sites, bsr-android-cheats2);
 //                               the runtime reads it again every 300 ms, so the in-game menu changes it live
 // Single player, offline only.
 
@@ -48,7 +49,7 @@ import kotlinx.coroutines.withContext
 /** The cheats' state file the runtime watches (gow3data/cheats.state). */
 internal object BsrCheats {
     const val MASTER_KEY = "bsr_cheats"
-    val KEYS = listOf("onehit", "basara", "drive", "highjump")
+    val KEYS = listOf("onehit", "basara", "drive", "highjump", "godmode", "gold")
     /** bsr-android-highjump3: highjump=0..8 in cheats.state; the runtime's table (probe.c bsr_hj_mult). */
     val JUMP_LABELS = listOf("OFF", "x1.5", "x2", "x3", "x4", "x5")
     fun stateFile(context: android.content.Context): File = File(Gow3Data.root(context), "cheats.state")
@@ -58,14 +59,14 @@ internal object BsrCheats {
 internal fun CheatScreen() {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var modes by remember { mutableStateOf(mapOf("onehit" to 0, "basara" to 0, "drive" to 0, "highjump" to 0)) }
+    var modes by remember { mutableStateOf(mapOf("onehit" to 0, "basara" to 0, "drive" to 0, "highjump" to 0, "godmode" to 0, "gold" to 0)) }
     var busy by remember { mutableStateOf(true) }
     var message by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         withContext(Dispatchers.IO) {
             val state = Gow3Settings.read(BsrCheats.stateFile(context))
-            modes = BsrCheats.KEYS.associateWith { k -> state[k]?.toIntOrNull()?.coerceIn(0, if (k == "highjump") 5 else 2) ?: 0 }
+            modes = BsrCheats.KEYS.associateWith { k -> state[k]?.toIntOrNull()?.coerceIn(0, when (k) { "highjump" -> 5; "basara", "drive" -> 2; else -> 1 }) ?: 0 }
         }
         busy = false
     }
@@ -87,6 +88,10 @@ internal fun CheatScreen() {
         SectionLabel("CHEAT")
         Text("Single player only. Changes apply at once, also while playing (in-game menu, Cheat tab).",
             color = LauncherColors.textMuted, fontSize = 12.sp, lineHeight = 17.sp)
+        CheatCard("God Mode", "Your character takes no damage and HP stays full (1P and 2P). Enemies and allies " +
+            "are not affected.") {
+            Choices(listOf("OFF", "ON"), modes["godmode"] ?: 0) { saveMode("godmode", it) }
+        }
         CheatCard("1 Hit Kill", "Enemies fall to a single hit. Never your own side, and scripted enemies keep " +
             "their story HP floor.") {
             Choices(listOf("OFF", "ON"), modes["onehit"] ?: 0) { saveMode("onehit", it) }
@@ -101,6 +106,9 @@ internal fun CheatScreen() {
         CheatCard("High Jump (experimental)", "Jump speed x1.5 up to x5: the height grows with the square " +
             "(x2 about four times as high, x5 very high). A change applies from your next jump after landing or a new battle.") {
             Choices(BsrCheats.JUMP_LABELS, modes["highjump"] ?: 0, perRow = 3) { saveMode("highjump", it) }
+        }
+        CheatCard("Max Gold", "Gold becomes 9,999,999 each time you open the shop or the weapon forge.") {
+            Choices(listOf("OFF", "ON"), modes["gold"] ?: 0) { saveMode("gold", it) }
         }
         message?.let { Text(it, color = LauncherColors.textMuted, fontSize = 12.sp) }
         Text("Cheats by B4S-Android (PotatoRecomp/DeZer04) and krixsan, GPL-2.0-or-later.",

@@ -853,6 +853,19 @@ def about_card_for(game):
     return text[:start] + '        for (line in listOf(\n' + lines + text[end:]
 
 
+def hud_race(t):
+    """bsr-android-hudrace: the stats panel's sampler thread could call postDelayed on the handler release() had just
+    cleared (NullPointerException in PerfHudOverlay.tick, the app killed when leaving the game). Also for older copies
+    (bsr_launcher_custom/)."""
+    if 'bsr-android-hudrace' in t or '        if (running && samplerHandler != null) {\n' not in t:
+        return t
+    return (t.replace('        if (running && samplerHandler != null) {\n',
+                      '        final Handler h = samplerHandler; // bsr-android-hudrace: release() may clear it meanwhile (crash on exit)\n'
+                      '        if (running && h != null) {\n', 1)
+             .replace('            samplerHandler.postDelayed(this::tick, TICK_MS);\n',
+                      '            if (running) h.postDelayed(this::tick, TICK_MS);\n', 1))
+
+
 def apply_hud(main_, java):
     """bsr-android-port: the stats panel (bsr_hud3.java) and the frame-time ring it reads."""
     # bsr-android-hud3: the performance overlay as a stats panel (bsr_hud3.java next to this script) with a
@@ -862,6 +875,7 @@ def apply_hud(main_, java):
     if not hud3.is_file():
         sys.exit(f'STOP: missing {hud3}')
     shutil.copyfile(hud3, java / 'game/PerfHudOverlay.java')
+    edit(java / 'game/PerfHudOverlay.java', hud_race) # bsr-android-hudrace
     edit(java / 'game/Gow3Present.java', lambda t: t if 'nativeFrameTimes' in t else
          t[:t.rindex('}')] + '    /** bsr-android-hud3: the last frame intervals in ms, oldest first; returns how many. */\n'
          '    static native int nativeFrameTimes(float[] out);\n}\n')
@@ -1465,6 +1479,41 @@ def main():
                     '        if (pane instanceof ControlsPane) return DrawerTab.CONTROLS;\n'
                     '        if (pane instanceof CheatPane) return DrawerTab.CHEAT; // bsr-android-cheats\n', 'GameDrawer tabOf')
     edit(java / 'game/drawer/GameDrawer.java', drawer)
+    # bsr-android-drawercenter: the in-game menu as a centred panel (wider, so the tab names fit on one line),
+    # fading in and out instead of sliding from the left edge.
+    def drawer_center(t):
+        if 'bsr-android-drawercenter' in t:
+            return t
+        t = once(t, '        drawer.setTranslationX(-dp(DRAWER_WIDTH_DP));\n'
+                    '        drawer.setVisibility(View.VISIBLE);\n'
+                    '        drawer.animate().translationX(0).setDuration(220).start();\n',
+                 '        centerPanel(); // bsr-android-drawercenter\n'
+                 '        drawer.setTranslationX(0);\n'
+                 '        drawer.setAlpha(0); drawer.setScaleX(0.96f); drawer.setScaleY(0.96f);\n'
+                 '        drawer.setVisibility(View.VISIBLE);\n'
+                 '        drawer.animate().alpha(1).scaleX(1).scaleY(1).setDuration(200).start();\n',
+                 'GameDrawer open (centre)')
+        t = once(t, '        drawer.animate().translationX(-dp(DRAWER_WIDTH_DP)).setDuration(200)\n',
+                 '        drawer.animate().alpha(0).scaleX(0.96f).scaleY(0.96f).setDuration(180) // bsr-android-drawercenter\n',
+                 'GameDrawer close (centre)')
+        return once(t, '    private int dp(float n) {',
+                    '    /** bsr-android-drawercenter: a box in the middle of the screen: 560 dp wide and 440 dp high at most. */\n'
+                    '    private void centerPanel() {\n'
+                    '        android.view.ViewGroup.LayoutParams lp = drawer.getLayoutParams();\n'
+                    '        if (!(lp instanceof FrameLayout.LayoutParams)) return;\n'
+                    '        android.util.DisplayMetrics m = ctx.getResources().getDisplayMetrics();\n'
+                    '        FrameLayout.LayoutParams f = (FrameLayout.LayoutParams) lp;\n'
+                    '        f.gravity = Gravity.CENTER;\n'
+                    '        f.width = Math.min(dp(560), Math.round(m.widthPixels * 0.92f));\n'
+                    '        f.height = Math.min(dp(440), Math.round(m.heightPixels * 0.8f)); // a box, not the full height\n'
+                    '        f.leftMargin = 0; f.topMargin = 0; f.rightMargin = 0; f.bottomMargin = 0;\n'
+                    '        drawer.setLayoutParams(f);\n'
+                    '        if (drawer.getBackground() instanceof GradientDrawable)\n'
+                    '            ((GradientDrawable) drawer.getBackground().mutate()).setCornerRadius(dp(18));\n'
+                    '        drawer.setClipToOutline(true);\n'
+                    '    }\n\n'
+                    '    private int dp(float n) {', 'GameDrawer centerPanel')
+    edit(java / 'game/drawer/GameDrawer.java', drawer_center)
     # The cheats that are on, top right over the game (CheatBadgeOverlay_bsr.java), above the performance panel.
     edit(java / 'game/GameActivity.java', lambda t: t if 'CheatBadgeOverlay' in t else once(t,
          '        screen.addView(perfHud,frame(-1,-1,Gravity.CENTER));\n',
@@ -1479,6 +1528,9 @@ def main():
                      '    <string name="bsr_cheat_highjump">High Jump</string>\n')
     edit(main_ / 'res/values/strings.xml', lambda t: t if 'bsr_drawer_tab_cheat' in t else once(t,
          '</resources>', cheat_strings + '</resources>', 'strings.xml cheats'))
+    edit(main_ / 'res/values/strings.xml', lambda t: t if 'bsr_cheat_godmode' in t else once(t, # bsr-android-cheats2
+         '</resources>', '    <string name="bsr_cheat_godmode">God Mode</string>\n'
+         '    <string name="bsr_cheat_gold">Max Gold</string>\n</resources>', 'strings.xml God Mode / Max Gold'))
 
     apply_pkg(main_, java, BSR_GAME) # bsr-android-port: shared with the other ports (reo_launcher.py)
 
@@ -1543,6 +1595,8 @@ def main():
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(f, target)
         print(f'Sengoku Basara launcher: {len(files)} own files from {custom}')
+        if (java / 'game/PerfHudOverlay.java').is_file():
+            edit(java / 'game/PerfHudOverlay.java', hud_race) # bsr-android-hudrace
         for f in files:
             print('  ' + str(f.relative_to(custom)))
 

@@ -3343,7 +3343,7 @@ B4SPERF_NEW = B4SPERF_OLD + r"""if [ "${GOW3_GAME_TITLE:-}" = CUSA01159 ]; then 
         bsr_list= bsr_n=0
         for bsr_c in /sys/devices/system/cpu/cpu[0-9]*; do
             bsr_v=$(bsr_cpu_speed "$bsr_c")
-            if [ $((${bsr_v:-0} * 2)) -ge "$bsr_max" ]; then
+            if [ $((${bsr_v:-0} * 100)) -ge $((bsr_max * 85)) ]; then # bsr-android-fastcores85
                 bsr_list=${bsr_list:+$bsr_list,}${bsr_c##*cpu}; bsr_n=$((bsr_n + 1))
             fi
         done
@@ -4300,6 +4300,53 @@ PINMTK_NEW = ('    case "$(getprop ro.soc.manufacturer 2>/dev/null)$(getprop ro.
               '    if [ -z "${GOW3_THOR_CPUS:-}" ] && [ "${BSR_PIN:-$bsr_pin_default}" = 1 ]; then\n')
 
 
+# bsr-android-cheats2: God Mode (flag 4) and Max Gold (flag 5) in the runtime's cheats (probe.c), after High Jump x5.
+CH2_PAIRS = [
+    ('static const struct { uint64_t at; uint32_t len; const unsigned char *now, *was; } bsr_cheat_writes[] = {\n',
+     '/* bsr-android-cheats2 (ours; God Mode after krixsan\'s "Infinite Health" sites, Max Gold after his gold sites and\n * value, Basara-4-Sumeragi-Native-PC launcher/basara4_cheats.py, GPL-2.0-or-later): flag 4 God Mode, flag 5 Max Gold.\n * Caves in 0x106f600..0x106f700 (krixsan\'s zero run, unused here before). God Mode: SetLife 0x1b2130 keeps a player\'s\n * life at its max, AddLife 0x1b2280 drops a player\'s damage, GetLifeRate 0x1b2390 heals a player, the percent drain\n * 0x1b5c90 returns 0 for a player; the SetLife and AddLife caves then go on to the 1 Hit Kill caves. A player is\n * [unit+0x148] & 3, so enemies and allies are never touched. Max Gold: the shop 0x531bde and the forge 0x55d6d1 read\n * the gold [profile+0xdc]; with the flag the cave first sets it to 9,999,999. */\nstatic const unsigned char bsr_c2_cave[256] = {\n    0x80,0x3d,0xfd,0xe8,0x4c,0x00,0x00,0x74,0x15,0xf6,0x87,0x48,0x01,0x00,0x00,0x03,0x74,0x0c,0x8b,0x87,\n    0xb4,0x03,0x00,0x00,0x85,0xc0,0x7e,0x02,0x89,0xc6,0xe9,0x2d,0x4a,0xff,0xff,0x00,0x00,0x00,0x00,0x00,\n    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x80,0x3d,0xcd,0xe8,0x4c,0x00,0x00,0x74,0x0f,0x85,0xf6,0x79,\n    0x0b,0xf6,0x87,0x48,0x01,0x00,0x00,0x03,0x74,0x02,0x31,0xf6,0xe9,0xb3,0x48,0xff,0xff,0x00,0x00,0x00,\n    0x80,0x3d,0xad,0xe8,0x4c,0x00,0x00,0x74,0x1f,0xf6,0x87,0x48,0x01,0x00,0x00,0x03,0x74,0x16,0x8b,0x87,\n    0xb4,0x03,0x00,0x00,0x85,0xc0,0x7e,0x0c,0x89,0x87,0xb0,0x03,0x00,0x00,0x89,0x87,0xc0,0x03,0x00,0x00,\n    0xc5,0xfa,0x2a,0x87,0xb0,0x03,0x00,0x00,0xe9,0x13,0x2d,0x14,0xff,0x00,0x00,0x00,0x00,0x00,0x00,0x00,\n    0x00,0x00,0x00,0x00,0x80,0x3d,0x6d,0xe8,0x4c,0x00,0x00,0x74,0x0c,0xf6,0x87,0x48,0x01,0x00,0x00,0x03,\n    0x74,0x03,0x31,0xc0,0xc3,0xf6,0x87,0x49,0x01,0x00,0x00,0x42,0xe9,0xe6,0x65,0x14,0xff,0x00,0x00,0x00,\n    0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x80,0x3d,0x3e,0xe8,0x4c,0x00,0x00,0x74,\n    0x0a,0xc7,0x80,0xdc,0x00,0x00,0x00,0x7f,0x96,0x98,0x00,0x8b,0x80,0xdc,0x00,0x00,0x00,0xe9,0x06,0x25,\n    0x4c,0xff,0x00,0x00,0x80,0x3d,0x1e,0xe8,0x4c,0x00,0x00,0x74,0x0a,0xc7,0x80,0xdc,0x00,0x00,0x00,0x7f,\n    0x96,0x98,0x00,0x44,0x8b,0xa8,0xdc,0x00,0x00,0x00,0xe9,0xd9,0xdf,0x4e,0xff,0x00};\nstatic const unsigned char bsr_c2_h2[8] = {0xe9,0xbb,0xd2,0xeb,0x00,0x90,0x90,0x90};\nstatic const unsigned char bsr_c2_o2[8] = {0xc5,0xfa,0x2a,0x87,0xb0,0x03,0x00,0x00};\nstatic const unsigned char bsr_c2_h3[7] = {0xe9,0xfb,0x99,0xeb,0x00,0x90,0x90};\nstatic const unsigned char bsr_c2_o3[7] = {0xf6,0x87,0x49,0x01,0x00,0x00,0x42};\nstatic const unsigned char bsr_c2_h4[6] = {0xe9,0xdd,0xda,0xb3,0x00,0x90};\nstatic const unsigned char bsr_c2_o4[6] = {0x8b,0x80,0xdc,0x00,0x00,0x00};\nstatic const unsigned char bsr_c2_h5[7] = {0xe9,0x0a,0x20,0xb1,0x00,0x90,0x90};\nstatic const unsigned char bsr_c2_o5[7] = {0x44,0x8b,0xa8,0xdc,0x00,0x00,0x00};\nstatic const struct { uint64_t at; uint32_t len; const unsigned char *now, *was; } bsr_cheat_writes[] = {\n'),
+    ('    {0x1064130, 67, bsr_hj_cave, 0},\n',
+     '    {0x1064130, 67, bsr_hj_cave, 0},\n    {0x106f600, 256, bsr_c2_cave, 0}, /* bsr-android-cheats2 */\n    {0x1b2390, 8, bsr_c2_h2, bsr_c2_o2}, {0x1b5c90, 7, bsr_c2_h3, bsr_c2_o3},\n    {0x531bde, 6, bsr_c2_h4, bsr_c2_o4}, {0x55d6d1, 7, bsr_c2_h5, bsr_c2_o5},\n'),
+    ('static const unsigned char bsr_cheat_w2[6] = {0xe9,0x7b,0x1c,0xeb,0x00,0x90};\n',
+     'static const unsigned char bsr_cheat_w2[6] = {0xe9,0xab,0xd3,0xeb,0x00,0x90}; /* bsr-android-cheats2: AddLife to the God Mode cave 0x106f630 */\n'),
+    ('static const unsigned char bsr_cheat_w7[6] = {0xe9,0x1b,0x1f,0xeb,0x00,0x90};\n',
+     'static const unsigned char bsr_cheat_w7[6] = {0xe9,0xcb,0xd4,0xeb,0x00,0x90}; /* bsr-android-cheats2: SetLife to the God Mode cave 0x106f600 */\n'),
+    ('    static int last[4] = {-1, -1, -1, -1};\n    static const char *const names[4] = {"onehit", "basara", "drive", "highjump"};\n    int v[4] = {0, 0, 0, 0};\n    for (int k = 0; k < 4; ++k) {\n',
+     '    static int last[6] = {-1, -1, -1, -1, -1, -1};\n    static const char *const names[6] = {"onehit", "basara", "drive", "highjump", "godmode", "gold"}; /* bsr-android-cheats2 */\n    int v[6] = {0, 0, 0, 0, 0, 0};\n    for (int k = 0; k < 6; ++k) {\n'),
+    ('        if (v[k] < 0 || v[k] > (k == 3 ? 5 : k ? 2 : 1)) v[k] = 0; /* onehit 0/1; basara, drive 0/1/2; highjump 0..5 */\n',
+     '        if (v[k] < 0 || v[k] > (k == 3 ? 5 : k == 1 || k == 2 ? 2 : 1)) v[k] = 0; /* onehit, godmode, gold 0/1; basara, drive 0/1/2; highjump 0..5 */\n'),
+    ('    for (int k = 0; k < 4; ++k) {\n        if (v[k] == last[k]) continue;\n',
+     '    for (int k = 0; k < 6; ++k) {\n        if (v[k] == last[k]) continue;\n'),
+    ('    memset(image + BSR_CHEAT_FLAGS, 0, 4);\n',
+     '    memset(image + BSR_CHEAT_FLAGS, 0, 6); /* bsr-android-cheats2: flags 0..5 (BSR_HJ_MULT is at +8) */\n'),
+]
+
+
+# bsr-android-cheatwrite: the flags share their page with the cheat caves; once FEX has translated a cave it keeps
+# that page read-only (self-modifying code tracking), and the watcher thread's write stopped the game: "Host fault
+# in bsr_cheat_apply, address 0x80153df01" (1 Hit Kill turned on in game, 2026-12-12). The page is made writable
+# again before each change (the caves' bytes do not change, so FEX's translations stay valid).
+CHW_OLD = ('    volatile unsigned char *f = (volatile unsigned char *)(image + BSR_CHEAT_FLAGS);\n'
+           '    for (int k = 0; k < 6; ++k) {\n'
+           '        if (v[k] == last[k]) continue;\n')
+CHW_NEW = ('    volatile unsigned char *f = (volatile unsigned char *)(image + BSR_CHEAT_FLAGS);\n'
+           '    for (int k = 0; k < 6; ++k) {\n'
+           '        if (v[k] == last[k]) continue;\n'
+           '#ifndef _WIN32\n'
+           '        { /* bsr-android-cheatwrite: FEX may have made the flags\' page read-only */\n'
+           '            const uintptr_t pg = (uintptr_t)(image + BSR_CHEAT_FLAGS) & ~(uintptr_t)4095;\n'
+           '            mprotect((void *)pg, 4096, PROT_READ | PROT_WRITE);\n'
+           '        }\n'
+           '#endif\n')
+
+# bsr-android-malisxcopy: the malisx driver (a Mali stock-driver build) refuses the app's AHardwareBuffers
+# ("vkGetAndroidHardwareBufferPropertiesANDROID failed: ErrorInvalidExternalHandle"): with it the frames are copied
+# into them by the CPU (bsr-android-cpucopy). GOW3_AHB_CPU_COPY=0 in the game's .env: off.
+MXC_OLD = "[ -n \"${GOW3_VULKAN_DRIVER:-}\" ] || echo 'GPU driver: system (stock)'\n"
+MXC_NEW = MXC_OLD + ('case "${gpu_driver:-}" in # bsr-android-malisxcopy\n'
+                     '    *[Mm]alisx*) export GOW3_AHB_CPU_COPY=${GOW3_AHB_CPU_COPY:-1}\n'
+                     '        echo "Present: malisx: frames copied by the CPU (GOW3_AHB_CPU_COPY=$GOW3_AHB_CPU_COPY)" ;;\n'
+                     'esac\n')
+
 def main():
     src = ROOT / 'src'
     if not (src / 'runtime_sds.c').exists():
@@ -4971,6 +5018,65 @@ def main():
     else:
         write(path, replace_once(text, PINMTK_OLD, PINMTK_NEW, 'run-bionic.sh MediaTek pinning'), crlf)
         print('tools/android/device/run-bionic.sh: patched (BSR_PIN on by default on MediaTek)')
+
+    # bsr-android-fastcores85: "fast cores" were those at least half as fast as the fastest, so a 4+3+1 phone with
+    # its slow cluster at 68 % (Xiaomi 2511FPC34G, MT6899: cpus 0-3 capacity 698, 4-6 947, 7 1024) counted all 8 as
+    # fast and was never pinned; Basara's threads ran on the 2.2 GHz cores and battles stuttered with the CPU and the
+    # GPU half idle. GOW3_THOR_CPUS=4,5,6,7 fixed it on the phone. Now within 85 % of the fastest, as B4S-Android
+    # (PotatoRecomp/DeZer04, GPL-2.0-or-later) classifies them, for Basara, DMC4 SE and Seven Deadly Sins alike.
+    path = ROOT / 'tools' / 'android' / 'device' / 'run-bionic.sh'
+    text, crlf = read(path)
+    changed = 0
+    for pre in ('bsr', 'dmc4', 'sds'):
+        old = 'if [ $((${%s_v:-0} * 2)) -ge "$%s_max" ]; then' % (pre, pre)
+        new = 'if [ $((${%s_v:-0} * 100)) -ge $((%s_max * 85)) ]; then # bsr-android-fastcores85' % (pre, pre)
+        changed += text.count(old)
+        text = text.replace(old, new)
+    if changed:
+        write(path, text, crlf)
+        print(f'tools/android/device/run-bionic.sh: patched (fast cores within 85 % of the fastest, {changed} games)')
+    else:
+        print('tools/android/device/run-bionic.sh (fast cores within 85 %): already patched')
+
+    # bsr-android-mem3: the texture budget by RAM as DMC4 SE's (dmc4-android-mem4): 4096 MiB only above 12 GB ("12 GB"
+    # phones show 11 GB to Linux and HyperOS closed DMC4 there with 4096), 2560 MiB on 7-12 GB, 1024 below.
+    path = ROOT / 'tools' / 'android' / 'device' / 'run-bionic.sh'
+    text, crlf = read(path)
+    if 'bsr-android-mem3' in text:
+        print('tools/android/device/run-bionic.sh (Basara 2560 MiB on 7-12 GB phones): already patched')
+    else:
+        old = ('        if [ "${bsr_ram_kb:-0}" -gt 10485760 ]; then GOW3_GC_BUDGET_MB=4096 # bsr-android-mem2\n'
+               '        elif [ "${bsr_ram_kb:-0}" -gt 7340032 ]; then GOW3_GC_BUDGET_MB=2048\n')
+        new = ('        if [ "${bsr_ram_kb:-0}" -gt 12582912 ]; then GOW3_GC_BUDGET_MB=4096 # bsr-android-mem2 bsr-android-mem3\n'
+               '        elif [ "${bsr_ram_kb:-0}" -gt 7340032 ]; then GOW3_GC_BUDGET_MB=2560\n')
+        write(path, replace_once(text, old, new, 'run-bionic.sh Basara 7-12 GB'), crlf)
+        print('tools/android/device/run-bionic.sh: patched (Basara: 2560 MiB texture budget on 7-12 GB phones, 4096 above)')
+
+    path = ROOT / 'src' / 'probe.c'
+    text, crlf = read(path)
+    if 'bsr-android-cheats2' in text:
+        print('src/probe.c (God Mode, Max Gold): already patched')
+    else:
+        for a, b in CH2_PAIRS:
+            text = replace_once(text, a, b, 'probe.c God Mode / Max Gold')
+        write(path, text, crlf)
+        print('src/probe.c: patched (cheats: God Mode, Max Gold)')
+
+    path = ROOT / 'src' / 'probe.c'
+    text, crlf = read(path)
+    if 'bsr-android-cheatwrite' in text:
+        print('src/probe.c (cheat flags write): already patched')
+    else:
+        write(path, replace_once(text, CHW_OLD, CHW_NEW, 'probe.c cheat flags write'), crlf)
+        print('src/probe.c: patched (cheat flags: page writable before each change)')
+
+    path = ROOT / 'tools/android/device/run-bionic.sh'
+    text, crlf = read(path)
+    if 'bsr-android-malisxcopy' in text:
+        print('tools/android/device/run-bionic.sh (malisx CPU copy): already patched')
+    else:
+        write(path, replace_once(text, MXC_OLD, MXC_NEW, 'run-bionic.sh malisx CPU copy'), crlf)
+        print('tools/android/device/run-bionic.sh: patched (malisx: frames copied by the CPU)')
 
 
 if __name__ == '__main__':

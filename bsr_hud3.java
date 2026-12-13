@@ -171,7 +171,8 @@ final class PerfHudOverlay extends View {
     }
 
     private void tick() {
-        if (running && samplerHandler != null) {
+        final Handler h = samplerHandler; // bsr-android-hudrace: release() may clear it meanwhile (crash on exit)
+        if (running && h != null) {
             try {
                 File f = new File(new File(context.getFilesDir(), "gow3data"), "hud.flags");
                 String s = f.isFile() ? PerfHudMetrics.readFirstLine(f.getPath()) : null;
@@ -185,7 +186,7 @@ final class PerfHudOverlay extends View {
             if (!off("notemp")) try { sampleTemps(); } catch (Throwable ignored) {}
             if (!off("nobat")) try { sampleBattery(); } catch (Throwable ignored) {}
             if (!off("nomem")) try { sampleMemory(); } catch (Throwable ignored) {}
-            samplerHandler.postDelayed(this::tick, TICK_MS);
+            if (running) h.postDelayed(this::tick, TICK_MS);
         }
     }
 
